@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-esp
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.iso3166espmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-esp")
+  (:iri-base "https://itonami.cloud/ns/iso3166-esp-market-entry-compliance#")
+
+  (class :iso3166-esp-market-entry-compliance/ComplianceObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/obligationCode :iso3166-esp-market-entry-compliance/description :iso3166-esp-market-entry-compliance/severity :iso3166-esp-market-entry-compliance/effectiveDate :iso3166-esp-market-entry-compliance/isEnforced])
+    (:invariant "Every RegionalCultureItem and StatuteProvision must have a non-null sourceUrl and retrievedAt; no entry may exist without a spec-basis from")
+    (:meaning "Invariant enforcer"))
+
+  (class :iso3166-esp-market-entry-compliance/MarketEntryActor
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/legalName :iso3166-esp-market-entry-compliance/nifNumber :iso3166-esp-market-entry-compliance/isVerified :iso3166-esp-market-entry-compliance/registrationDate :iso3166-esp-market-entry-compliance/jurisdictionLevel])
+    (:invariant "Phases must transition strictly through pending -> active -> completed; blocked phases may only transition back to active after unblocking.")
+    (:meaning "State machine controller"))
+
+  (class :iso3166-esp-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/statuteCode :iso3166-esp-market-entry-compliance/articleNumber :iso3166-esp-market-entry-compliance/provisionText :iso3166-esp-market-entry-compliance/sourceUrl :iso3166-esp-market-entry-compliance/retrievedAt])
+    (:invariant "Once an AuditLedgerEntry is sealed (isImmutable = true), no subsequent action may modify its payloadHash or occurredAt fields.")
+    (:meaning "Integrity guard"))
+
+  (class :iso3166-esp-market-entry-compliance/RegionalCultureItem
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/itemName :iso3166-esp-market-entry-compliance/category :iso3166-esp-market-entry-compliance/regionCode :iso3166-esp-market-entry-compliance/sourceUrl :iso3166-esp-market-entry-compliance/retrievedAt :iso3166-esp-market-entry-compliance/hasSpecBasis])
+    (:invariant "A MarketEntryActor cannot advance to the adjudication GovernancePhase unless isVerified is true.")
+    (:meaning "Precondition checker"))
+
+  (class :iso3166-esp-market-entry-compliance/GovernancePhase
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/phaseName :iso3166-esp-market-entry-compliance/status :iso3166-esp-market-entry-compliance/startedAt :iso3166-esp-market-entry-compliance/completedAt :iso3166-esp-market-entry-compliance/isBlocking])
+    (:invariant "All ComplianceObligation and StatuteProvision records must reference ESP (Spain) jurisdiction; no cross-jurisdiction entries are permitted i")
+    (:meaning "Jurisdiction boundary"))
+
+  (class :iso3166-esp-market-entry-compliance/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-esp-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-esp-market-entry-compliance/entityId)
+    (:required [:iso3166-esp-market-entry-compliance/entityId :iso3166-esp-market-entry-compliance/actionType :iso3166-esp-market-entry-compliance/actorId :iso3166-esp-market-entry-compliance/occurredAt :iso3166-esp-market-entry-compliance/payloadHash :iso3166-esp-market-entry-compliance/isImmutable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable, append-only record of a governance action or state transition for transparency and accountability."))
+
+  (relation :iso3166-esp-market-entry-compliance/actorObligation
+    (:from :iso3166-esp-market-entry-compliance/MarketEntryActor)
+    (:to :iso3166-esp-market-entry-compliance/ComplianceObligation)
+    (:foreign-key :iso3166-esp-market-entry-compliance/entityId))
+
+  (relation :iso3166-esp-market-entry-compliance/obligationStatuteProvision
+    (:from :iso3166-esp-market-entry-compliance/ComplianceObligation)
+    (:to :iso3166-esp-market-entry-compliance/StatuteProvision)
+    (:foreign-key :iso3166-esp-market-entry-compliance/entityId))
+
+  (relation :iso3166-esp-market-entry-compliance/actorGovernancePhase
+    (:from :iso3166-esp-market-entry-compliance/MarketEntryActor)
+    (:to :iso3166-esp-market-entry-compliance/GovernancePhase)
+    (:foreign-key :iso3166-esp-market-entry-compliance/entityId))
+
+  (relation :iso3166-esp-market-entry-compliance/phaseAuditEntry
+    (:from :iso3166-esp-market-entry-compliance/GovernancePhase)
+    (:to :iso3166-esp-market-entry-compliance/AuditLedgerEntry)
+    (:foreign-key :iso3166-esp-market-entry-compliance/entityId))
+
+  (relation :iso3166-esp-market-entry-compliance/cultureItemRegionLink
+    (:from :iso3166-esp-market-entry-compliance/RegionalCultureItem)
+    (:to :iso3166-esp-market-entry-compliance/MarketEntryActor)
+    (:foreign-key :iso3166-esp-market-entry-compliance/entityId))
+
+  (action :iso3166-esp-market-entry-compliance/register-market-entry-actor
+    (:target :iso3166-esp-market-entry-compliance/MarketEntryActor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new market-entry actor record with NIF verification status pending."))
+
+  (action :iso3166-esp-market-entry-compliance/verify-nif-number
+    (:target :iso3166-esp-market-entry-compliance/MarketEntryActor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Trigger verification of the actor's NIF against the Spanish tax authority and update isVerified status."))
+
+  (action :iso3166-esp-market-entry-compliance/advance-governance-phase
+    (:target :iso3166-esp-market-entry-compliance/GovernancePhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition a governance phase from active to completed and record the transition in the audit ledger."))
+
+  (action :iso3166-esp-market-entry-compliance/ingest-statute-provision
+    (:target :iso3166-esp-market-entry-compliance/StatuteProvision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Add a new statute provision with source URL and retrieval timestamp, enforcing provenance discipline."))
+
+  (action :iso3166-esp-market-entry-compliance/catalog-regional-culture-item
+    (:target :iso3166-esp-market-entry-compliance/RegionalCultureItem)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Add a new regional culture item to the catalog, requiring a cited source URL and retrieved-at timestamp."))
+
+  (action :iso3166-esp-market-entry-compliance/seal-audit-ledger-entry
+    (:target :iso3166-esp-market-entry-compliance/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark an audit ledger entry as immutable, preventing further modification."))
+
+)
